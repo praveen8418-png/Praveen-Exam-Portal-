@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Math Exam Portal</title>
+    <style>
+        body { font-family: 'Times New Roman', serif; background: #f0f2f5; margin: 0; padding: 10px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { background: white; width: 95%; max-width: 480px; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; }
+        .hidden { display: none; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; font-family: sans-serif; }
+        .btn { background: #007bff; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px; font-size: 16px; font-family: sans-serif; }
+        #timer { background: #d9534f; color: white; padding: 10px; border-radius: 8px; font-weight: bold; margin-bottom: 20px; font-size: 22px; font-family: sans-serif; }
+        
+        /* Math Styling */
+        .math-text { font-size: 18px; line-height: 2.8; text-align: left; }
+        .fraction { display: inline-block; vertical-align: middle; text-align: center; font-size: 16px; line-height: 1.2; margin: 0 3px; }
+        .fraction span { display: block; padding: 2px 5px; }
+        .fraction .top { border-bottom: 1px solid black; }
+        .parenthesis { font-size: 28px; vertical-align: middle; line-height: 1; color: #555; }
+        
+        /* Option Styling */
+        .option { display: block; background: #ffffff; padding: 15px; margin: 12px 0; border-radius: 10px; border: 2px solid #eee; text-align: left; cursor: pointer; transition: 0.3s; }
+        .option:hover { border-color: #007bff; background: #f0f7ff; }
+        .option input { width: auto; margin-right: 12px; transform: scale(1.3); }
+        
+        .nav-btns { display: flex; justify-content: space-between; margin-top: 25px; }
+        .nav-btn { width: 48%; background: #6c757d; font-family: sans-serif; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. REGISTRATION -->
+    <div id="reg-page" class="container">
+        <h2 style="font-family: sans-serif; color: #333;">Student Registration</h2>
+        <input type="text" id="regName" placeholder="Enter Full Name">
+        <label style="display:block; text-align:left; font-size:12px; font-family:sans-serif; margin-left:5px;">Password (DOB):</label>
+        <input type="date" id="regDOB">
+        <button class="btn" onclick="register()">Create Account</button>
+    </div>
+
+    <!-- 2. LOGIN -->
+    <div id="login-page" class="container hidden">
+        <h2 style="font-family: sans-serif; color: #333;">Student Login</h2>
+        <input type="text" id="loginName" placeholder="Enter Registered Name">
+        <input type="date" id="loginPass">
+        <button class="btn" style="background:#28a745;" onclick="login()">Login & Start Exam</button>
+    </div>
+
+    <!-- 3. EXAM SECTION -->
+    <div id="exam-page" class="container hidden">
+        <div id="timer">03:00:00</div>
+        <div id="quiz-content" class="math-text"></div>
+        <div class="nav-btns">
+            <button class="btn nav-btn" id="prevBtn" onclick="changeQ(-1)">Previous</button>
+            <button class="btn nav-btn" id="nextBtn" style="background:#007bff;" onclick="changeQ(1)">Next</button>
+            <button class="btn hidden" id="submitBtn" style="background:#28a745; width:100%;" onclick="submitQuiz()">Submit Final Exam</button>
+        </div>
+    </div>
+
+    <script>
+        let savedName = "", savedPass = "";
+        let currentQ = 0;
+        let timeLeft = 3 * 60 * 60; // 3 Hours
+        let userAns = {};
+
+        // Question with 4 Professional Options
+        const questions = [
+            {
+                q: "The inverse function of <br> f(x) = <div class='fraction'><span class='top'>8<sup>2x</sup> - 8<sup>-2x</sup></span><span>8<sup>2x</sup> + 8<sup>-2x</sup></span></div> , x &isin; (-1, 1), is :",
+                options: [
+                    "A) <div class='fraction'><span class='top'>1</span><span>4</span></div> log<sub>e</sub> <span class='parenthesis'>(</span> <div class='fraction'><span class='top'>1-x</span><span>1+x</span></div> <span class='parenthesis'>)</span>",
+                    "B) <div class='fraction'><span class='top'>1</span><span>4</span></div> (log<sub>8</sub> e) log<sub>e</sub> <span class='parenthesis'>(</span> <div class='fraction'><span class='top'>1-x</span><span>1+x</span></div> <span class='parenthesis'>)</span>",
+                    "C) <div class='fraction'><span class='top'>1</span><span>4</span></div> (log<sub>8</sub> e) log<sub>e</sub> <span class='parenthesis'>(</span> <div class='fraction'><span class='top'>1+x</span><span>1-x</span></div> <span class='parenthesis'>)</span>",
+                    "D) <div class='fraction'><span class='top'>1</span><span>4</span></div> log<sub>8</sub> <span class='parenthesis'>(</span> <div class='fraction'><span class='top'>1+x</span><span>1-x</span></div> <span class='parenthesis'>)</span>"
+                ],
+                correct: "C"
+            }
+        ];
+
+        function register() {
+            savedName = document.getElementById('regName').value.trim();
+            savedPass = document.getElementById('regDOB').value;
+            if(!savedName || !savedPass) return alert("Please fill all registration details!");
+            document.getElementById('reg-page').classList.add('hidden');
+            document.getElementById('login-page').classList.remove('hidden');
+            alert("Registration Success! Now Login.");
+        }
+
+        function login() {
+            let n = document.getElementById('loginName').value.trim();
+            let p = document.getElementById('loginPass').value;
+            if(n === savedName && p === savedPass) {
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('exam-page').classList.remove('hidden');
+                showQuestion();
+                startTimer();
+            } else { alert("Login Failed! Check Name and Date of Birth."); }
+        }
+
+        function showQuestion() {
+            let data = questions[currentQ];
+            let html = `<div style="font-weight:bold; margin-bottom:15px; font-family:sans-serif; color:#007bff;">Question ${currentQ + 1} of ${questions.length}:</div>`;
+            html += `<div>${data.q}</div>`;
+            
+            data.options.forEach((opt, i) => {
+                let letter = opt.charAt(0); // Takes A, B, C, or D
+                let checked = userAns[currentQ] === letter ? "checked" : "";
+                html += `<label class="option"><input type="radio" name="ans" onchange="save('${letter}')" ${checked}> ${opt}</label>`;
+            });
+            document.getElementById('quiz-content').innerHTML = html;
+
+            document.getElementById('prevBtn').classList.toggle('hidden', currentQ === 0);
+            document.getElementById('nextBtn').classList.toggle('hidden', currentQ === questions.length - 1);
+            document.getElementById('submitBtn').classList.toggle('hidden', currentQ !== questions.length - 1);
+        }
+
+        function save(val) { userAns[currentQ] = val; }
+        function changeQ(step) { currentQ += step; showQuestion(); }
+
+        function startTimer() {
+            setInterval(() => {
+                let h = Math.floor(timeLeft / 3600);
+                let m = Math.floor((timeLeft % 3600) / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer').innerText = `${h<10?'0'+h:h}:${m<10?'0'+m:m}:${s<10?'0'+s:s}`;
+                if(timeLeft-- <= 0) submitQuiz();
+            }, 1000);
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            questions.forEach((q, i) => { if(userAns[i] === q.correct) score++; });
+            document.getElementById('exam-page').innerHTML = `
+                <h2 style="font-family:sans-serif;">Exam Results</h2>
+                <div style="font-size:18px; margin:20px 0;">Student: <b>${savedName}</b></div>
+                <div style="font-size:24px; color:#28a745;">Final Score: ${score} / ${questions.length}</div>
+                <button class="btn" style="margin-top:30px;" onclick="location.reload()">Finish & Logout</button>
+            `;
+        }
+    </script>
+</body>
+</html>
